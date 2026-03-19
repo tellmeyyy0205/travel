@@ -1,0 +1,7 @@
+# Edge Functions 配置：关闭 JWT 校验，避免使用新密钥格式时出现 401
+# 见 https://supabase.com/docs/guides/functions/function-configuration
+[functions.parse-itinerary]
+verify_jwt = false
+
+[functions.check-flight-status]
+verify_jwt = false

@@ -61,18 +61,32 @@ CREATE TABLE reminders (
 
 -- 创建图片存储桶
 INSERT INTO storage.buckets (id, name, public) 
-VALUES ('app-ad2lxpsxjhfl_itinerary_images', 'app-ad2lxpsxjhfl_itinerary_images', true);
+VALUES ('app-ad2lxpsxjhfl_itinerary_images', 'app-ad2lxpsxjhfl_itinerary_images', true)
+ON CONFLICT (id) DO NOTHING;
 
 -- 配置存储桶策略（允许匿名用户上传和读取）
-CREATE POLICY "Allow anonymous upload"
-ON storage.objects FOR INSERT
-TO anon
-WITH CHECK (bucket_id = 'app-ad2lxpsxjhfl_itinerary_images');
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow anonymous upload'
+  ) THEN
+    CREATE POLICY "Allow anonymous upload"
+    ON storage.objects FOR INSERT
+    TO anon
+    WITH CHECK (bucket_id = 'app-ad2lxpsxjhfl_itinerary_images');
+  END IF;
 
-CREATE POLICY "Allow public read"
-ON storage.objects FOR SELECT
-TO anon, authenticated
-USING (bucket_id = 'app-ad2lxpsxjhfl_itinerary_images');
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Allow public read'
+  ) THEN
+    CREATE POLICY "Allow public read"
+    ON storage.objects FOR SELECT
+    TO anon, authenticated
+    USING (bucket_id = 'app-ad2lxpsxjhfl_itinerary_images');
+  END IF;
+END $$;
 
 -- 配置行程表RLS策略（允许匿名用户完全访问）
 ALTER TABLE itineraries ENABLE ROW LEVEL SECURITY;

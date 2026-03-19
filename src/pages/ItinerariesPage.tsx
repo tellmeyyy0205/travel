@@ -6,7 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TimelineView } from '@/components/itinerary/TimelineView';
 import { ItineraryCard } from '@/components/itinerary/ItineraryCard';
 import { getAllItineraries, deleteItinerary } from '@/db/api';
-import { ArrowLeft, List, Clock, Plus } from 'lucide-react';
+import { HeaderActions } from '@/components/layouts/HeaderActions';
+import { ArrowLeft, List, Clock } from 'lucide-react';
 import type { Itinerary } from '@/types';
 import { toast } from 'sonner';
 import {
@@ -66,14 +67,7 @@ export default function ItinerariesPage() {
           <h1 className="text-lg font-bold">行程总览</h1>
           <p className="text-xs opacity-90">共 {itineraries.length} 条行程</p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate('/')}
-          className="text-primary-foreground hover:bg-primary-foreground/20"
-        >
-          <Plus className="w-5 h-5" />
-        </Button>
+        <HeaderActions inverse />
       </div>
 
       {/* 内容区域 */}

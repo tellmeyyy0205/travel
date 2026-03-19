@@ -3,7 +3,7 @@ import { supabase } from '@/db/supabase';
 import type { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 
-// 本应用不使用登录系统，此文件保留但不启用
+// 多用户隔离：登录/注册或匿名体验，数据按 auth.uid() 在数据库 RLS 中隔离
 interface Profile {
   id: string;
   username?: string;
@@ -18,17 +18,24 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .maybeSingle();
 
   if (error) {
-    console.error('获取用户信息失败:', error);
+    if (error.code !== 'PGRST116' && error.code !== '42P01') {
+      console.warn('获取用户信息失败:', error.message);
+    }
     return null;
   }
   return data;
 }
+
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  signInWithUsername: (username: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithUsername: (username: string, password: string) => Promise<{ error: Error | null }>;
+  /** 邮箱 + 密码登录 */
+  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  /** 邮箱 + 密码注册 */
+  signUpWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  /** 匿名体验（不注册，数据仅本设备） */
+  signInAnonymously: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -51,21 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    supabase
-      .auth
+    supabase.auth
       .getSession()
       .then(({ data: { session } }) => {
-        setUser(session?.user ?? null);
         if (session?.user) {
+          setUser(session.user);
           getProfile(session.user.id).then(setProfile);
         }
-      })
-      .catch(error => {
-        toast.error(`获取用户信息失败: ${error.message}`);
-      })
-      .finally(() => {
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
 
     // In this function, do NOT use any await calls. Use `.then()` instead to avoid deadlocks.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -80,14 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signInWithUsername = async (username: string, password: string) => {
+  const signInWithEmail = async (email: string, password: string) => {
     try {
-      const email = `${username}@miaoda.com`;
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       return { error: null };
     } catch (error) {
@@ -95,15 +92,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signUpWithUsername = async (username: string, password: string) => {
+  const signUpWithEmail = async (email: string, password: string) => {
     try {
-      const email = `${username}@miaoda.com`;
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
+      const { error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  const signInAnonymously = async () => {
+    try {
+      const { data: { user: anonUser }, error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      if (anonUser) setUser(anonUser);
       return { error: null };
     } catch (error) {
       return { error: error as Error };
@@ -117,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signInWithUsername, signUpWithUsername, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, signInWithEmail, signUpWithEmail, signInAnonymously, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

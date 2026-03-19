@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChatInterface } from '@/components/chat/ChatInterface';
+import { HeaderActions } from '@/components/layouts/HeaderActions';
 import { getTodayItineraries } from '@/db/api';
 import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
@@ -43,8 +44,13 @@ export default function HomePage() {
     <div className="flex flex-col h-full">
       {/* 头部 */}
       <div className="bg-primary text-primary-foreground p-6 pb-8">
-        <h1 className="text-2xl font-bold mb-1">差旅管家</h1>
-        <p className="text-sm opacity-90">您的精英级智能出行助手</p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold mb-1">差旅管家</h1>
+            <p className="text-sm opacity-90">您的精英级智能出行助手</p>
+          </div>
+          <HeaderActions inverse showAddButton={false} />
+        </div>
       </div>
 
       {/* 当日行程快览 */}

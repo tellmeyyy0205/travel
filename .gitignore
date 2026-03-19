@@ -13,6 +13,8 @@ dist-ssr
 output
 *.local
 package-lock.json
+.env
+supabase/.env
 
 # Editor directories and files
 .vscode/*

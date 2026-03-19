@@ -21,9 +21,14 @@ Deno.serve(async (req) => {
   try {
     const { flightNumber, flightIata, departureIata, arrivalIata, flightDate }: FlightCheckRequest = await req.json();
 
+    const aviationstackKey = Deno.env.get('AVIATIONSTACK_API_KEY');
+    if (!aviationstackKey) {
+      throw new Error('AviationStack API Key未配置（请在Supabase函数环境变量中设置 AVIATIONSTACK_API_KEY）');
+    }
+
     // 构建查询参数
     const params = new URLSearchParams({
-      access_key: '1484f2c7313074af5c647967c68f198a',
+      access_key: aviationstackKey,
       limit: '10',
     });
 
@@ -106,7 +111,7 @@ Deno.serve(async (req) => {
       // 查询同航线的其他航班
       if (departureIata && arrivalIata && flightDate) {
         const altParams = new URLSearchParams({
-          access_key: '1484f2c7313074af5c647967c68f198a',
+          access_key: aviationstackKey,
           dep_iata: departureIata,
           arr_iata: arrivalIata,
           flight_date: flightDate,

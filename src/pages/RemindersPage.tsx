@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReminderList } from '@/components/reminder/ReminderList';
 import { getAllReminders, getUnreadReminders } from '@/db/api';
+import { HeaderActions } from '@/components/layouts/HeaderActions';
 import { ArrowLeft, Bell, BellOff } from 'lucide-react';
 import type { Reminder } from '@/types';
 
@@ -47,6 +48,7 @@ export default function RemindersPage() {
             {unreadReminders.length > 0 ? `${unreadReminders.length} 条未读` : '暂无未读提醒'}
           </p>
         </div>
+        <HeaderActions inverse />
       </div>
 
       {/* 内容区域 */}

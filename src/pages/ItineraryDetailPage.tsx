@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertPanel } from '@/components/alert/AlertPanel';
 import { getItineraryById } from '@/db/api';
+import { HeaderActions } from '@/components/layouts/HeaderActions';
 import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import {
@@ -87,8 +88,9 @@ export default function ItineraryDetailPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
-        <div className="bg-primary text-primary-foreground p-4">
+        <div className="bg-primary text-primary-foreground p-4 flex items-center justify-between">
           <Skeleton className="h-6 w-32 bg-primary-foreground/20" />
+          <HeaderActions inverse />
         </div>
         <div className="flex-1 p-4 space-y-4">
           <Skeleton className="h-32 bg-muted" />
@@ -110,7 +112,8 @@ export default function ItineraryDetailPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-lg font-bold">行程详情</h1>
+          <h1 className="text-lg font-bold flex-1">行程详情</h1>
+          <HeaderActions inverse />
         </div>
         <div className="flex-1 flex items-center justify-center text-muted-foreground">
           <p>行程不存在</p>
@@ -135,6 +138,7 @@ export default function ItineraryDetailPage() {
           <h1 className="text-lg font-bold">行程详情</h1>
           <p className="text-xs opacity-90">{getTypeName()}</p>
         </div>
+        <HeaderActions inverse />
       </div>
 
       {/* 内容区域 */}

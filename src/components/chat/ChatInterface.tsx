@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Send, Image as ImageIcon, Check, AlertCircle } from 'lucide-react';
 import { supabase } from '@/db/supabase';
 import { createItineraries } from '@/db/api';
+import { useAuth } from '@/contexts/AuthContext';
 import type { ChatMessage, ParsedItinerary } from '@/types';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -17,6 +18,8 @@ interface ChatInterfaceProps {
 }
 
 export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
+  const { user } = useAuth();
+  const MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024;
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
@@ -50,9 +53,9 @@ export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
       return;
     }
 
-    // 验证文件大小（1MB限制）
-    if (file.size > 1024 * 1024) {
-      toast.error('图片大小不能超过1MB，请压缩后上传');
+    // 验证文件大小（15MB限制）
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      toast.error('图片大小不能超过15MB，请压缩后上传');
       return;
     }
 
@@ -64,13 +67,18 @@ export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
     reader.readAsDataURL(file);
   };
 
-  // 上传图片到Supabase Storage
+  // 上传图片到 Supabase Storage（按用户隔离：路径为 {user_id}/文件名）
   const uploadImage = async (file: File): Promise<string | null> => {
+    if (!user?.id) {
+      toast.error('会话未就绪，请稍后再试');
+      return null;
+    }
     try {
       const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
-      const { data, error } = await supabase.storage
+      const path = `${user.id}/${fileName}`;
+      const { error } = await supabase.storage
         .from('app-ad2lxpsxjhfl_itinerary_images')
-        .upload(fileName, file, {
+        .upload(path, file, {
           contentType: file.type,
           upsert: false,
         });
@@ -80,11 +88,11 @@ export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
         return null;
       }
 
-      const { data: urlData } = supabase.storage
+      const { data: signed } = await supabase.storage
         .from('app-ad2lxpsxjhfl_itinerary_images')
-        .getPublicUrl(fileName);
+        .createSignedUrl(path, 7200);
 
-      return urlData.publicUrl;
+      return signed?.signedUrl ?? null;
     } catch (error) {
       console.error('图片上传异常:', error);
       return null;
@@ -126,9 +134,28 @@ export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
       });
 
       if (error) {
-        const errorMsg = await error?.context?.text();
-        console.error('解析失败:', errorMsg || error?.message);
-        throw new Error('行程解析失败，请稍后重试');
+        let message = error.message || '行程解析失败，请稍后重试';
+        try {
+          const res = error.context as Response | undefined;
+          if (res) {
+            const text = await res.text();
+            if (text) {
+              try {
+                const body = JSON.parse(text) as { error?: string };
+                if (body?.error) message = body.error;
+              } catch {
+                if (text.length < 200) message = text;
+              }
+            }
+          }
+        } catch {
+          // ignore
+        }
+        if (message.includes('DOUBAO_API_KEY') || message.includes('API Key')) {
+          message += '（请在 Supabase 控制台 → Edge Functions → parse-itinerary → 设置 DOUBAO_API_KEY）';
+        }
+        console.error('解析失败:', message);
+        throw new Error(message);
       }
 
       if (!data.success) {
@@ -280,7 +307,7 @@ export function ChatInterface({ onItinerariesAdded }: ChatInterfaceProps) {
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="输入行程信息或上传图片..."
+            placeholder="输入行程安排或上传图片"
             className="min-h-[44px] max-h-32 resize-none"
             disabled={isLoading}
             onKeyDown={(e) => {
